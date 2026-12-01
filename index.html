@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multilingual Calendar - التقويم متعدد اللغات - ڕۆژژمێری فرە زمانی</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 950px;
+            padding: 30px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            color: #1e3c72;
+        }
+
+        .lang-switcher {
+            display: flex;
+            gap: 8px;
+        }
+
+        .lang-btn {
+            padding: 8px 16px;
+            border: 2px solid #1e3c72;
+            background: transparent;
+            color: #1e3c72;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .lang-btn:hover {
+            background: #1e3c72;
+            color: white;
+        }
+
+        .lang-btn.active {
+            background: #1e3c72;
+            color: white;
+        }
+
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 10px 0;
+            border-bottom: 2px solid #eee;
+        }
+
+        .nav-btn {
+            background: #1e3c72;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: #2a5298;
+        }
+
+        .month-year {
+            font-size: 22px;
+            font-weight: bold;
+            color: #1e3c72;
+            text-align: center;
+        }
+
+        .hijri-display {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+
+        .day-name {
+            text-align: center;
+            font-weight: bold;
+            padding: 10px 5px;
+            background: #1e3c72;
+            color: white;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .day-cell {
+            text-align: center;
+            padding: 10px 5px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-height: 70px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: #f8f9fa;
+            border: 1px solid #eee;
+        }
+
+        .day-cell:hover {
+            background: #e3e8f0;
+            transform: scale(1.05);
+        }
+
+        .day-cell.today {
+            background: #1e3c72;
+            color: white;
+            font-weight: bold;
+            border: 2px solid #ffd700;
+        }
+
+        .day-cell.today .hijri-day {
+            color: #ffd700;
+        }
+
+        .day-cell.selected {
+            background: #2a5298;
+            color: white;
+            border: 2px solid #4CAF50;
+        }
+
+        .day-cell.selected .hijri-day {
+            color: #a8d8a8;
+        }
+
+        .day-cell.other-month {
+            opacity: 0.3;
+        }
+
+        .day-number {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .day-cell.today .day-number {
+            font-size: 22px;
+        }
+
+        .hijri-day {
+            font-size: 11px;
+            color: #888;
+            margin-top: 3px;
+        }
+
+        .hijri-day.arabic {
+            font-family: 'Traditional Arabic', 'Scheherazade New', serif;
+        }
+
+        /* Arabic/Kurdish support */
+        .rtl {
+            direction: rtl;
+        }
+
+        .rtl .nav {
+            flex-direction: row-reverse;
+        }
+
+        .arabic-font,
+        .kurdish-font {
+            font-family: 'Traditional Arabic', 'Scheherazade New', 'Noto Naskh Arabic', serif;
+        }
+
+        .kurdish-font {
+            font-family: 'Segoe UI', 'Noto Sans Arabic', Tahoma, sans-serif;
+        }
+
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            color: #888;
+            font-size: 13px;
+        }
+
+        /* ===== TODAY / DATE INFO PANEL ===== */
+        .info-panel {
+            margin-top: 25px;
+            background: linear-gradient(135deg, #f0f4ff, #e8edf5);
+            border-radius: 16px;
+            padding: 20px 25px;
+            border: 1px solid #d0d8e8;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px 30px;
+        }
+
+        .info-panel .info-title {
+            grid-column: 1 / -1;
+            font-size: 18px;
+            font-weight: bold;
+            color: #1e3c72;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .info-panel .info-title .date-badge {
+            background: #1e3c72;
+            color: white;
+            font-size: 13px;
+            padding: 3px 12px;
+            border-radius: 20px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .info-item .label {
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .info-item .value {
+            font-size: 16px;
+            color: #1e3c72;
+            font-weight: 600;
+        }
+
+        .info-item .value.highlight {
+            color: #2a5298;
+            font-size: 18px;
+        }
+
+        .info-item .sub-value {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .day-of-year-bar {
+            grid-column: 1 / -1;
+            margin-top: 5px;
+        }
+
+        .day-of-year-bar .bar-track {
+            background: #ddd;
+            border-radius: 10px;
+            height: 12px;
+            width: 100%;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .day-of-year-bar .bar-fill {
+            background: linear-gradient(90deg, #1e3c72, #4CAF50);
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .day-of-year-bar .bar-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .week-number {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            padding-top: 8px;
+            border-top: 1px solid #d0d8e8;
+        }
+
+        @media (max-width: 700px) {
+            .info-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 15px;
+            }
+
+            .day-cell {
+                min-height: 50px;
+                padding: 5px 2px;
+            }
+
+            .day-number {
+                font-size: 14px;
+            }
+
+            .month-year {
+                font-size: 18px;
+            }
+
+            .lang-btn {
+                padding: 6px 10px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1 id="main-title">📅 Calendar</h1>
+            <div class="lang-switcher">
+                <button class="lang-btn active" onclick="switchLang('en')">English</button>
+                <button class="lang-btn" onclick="switchLang('ar')">العربية</button>
+                <button class="lang-btn" onclick="switchLang('ku')">Kurdî</button>
+            </div>
+        </div>
+
+        <div class="nav">
+            <button class="nav-btn" onclick="prevMonth()">‹</button>
+            <div>
+                <div class="month-year" id="monthYear">January 2026</div>
+                <div class="hijri-display" id="hijriDisplay">1 Rajab 1447</div>
+            </div>
+            <button class="nav-btn" onclick="nextMonth()">›</button>
+        </div>
+
+        <div class="calendar-grid" id="calendarGrid">
+            <!-- Days will be rendered by JS -->
+        </div>
+
+        <div class="footer" id="footerText">
+            Click on any date for details
+        </div>
+
+        <!-- ===== TODAY / DATE INFO PANEL ===== -->
+        <div class="info-panel" id="infoPanel">
+            <div class="info-title" id="infoTitle">
+                📋 <span id="infoTitleText">Today's Details</span>
+                <span class="date-badge" id="infoBadge">Today</span>
+            </div>
+
+            <div class="info-item">
+                <span class="label" id="lblGregorian">Gregorian</span>
+                <span class="value highlight" id="valGregorian">May 26, 2026</span>
+                <span class="sub-value" id="valGregorianAlt">Tuesday</span>
+            </div>
+
+            <div class="info-item">
+                <span class="label" id="lblHijri">Hijri (Islamic)</span>
+                <span class="value highlight" id="valHijri">1 Rajab 1447</span>
+                <span class="sub-value" id="valHijriAlt">Ramadan countdown: --</span>
+            </div>
+
+            <div class="info-item">
+                <span class="label" id="lblDayOfYear">Day of Year</span>
+                <span class="value" id="valDayOfYear">146</span>
+                <span class="sub-value" id="valDaysRemaining">219 days remaining</span>
+            </div>
+
+            <div class="info-item">
+                <span class="label" id="lblSeason">Season</span>
+                <span class="value" id="valSeason">Spring</span>
+                <span class="sub-value" id="valSeasonDetail">Northern Hemisphere</span>
+            </div>
+
+            <div class="info-item">
+                <span class="label" id="lblTimezone">Timezone</span>
+                <span class="value" id="valTimezone">UTC+0</span>
+                <span class="sub-value" id="valTimezoneDetail">--</span>
+            </div>
+
+            <div class="info-item">
+                <span class="label" id="lblWeekday">Weekday</span>
+                <span class="value" id="valWeekday">Tuesday</span>
+                <span class="sub-value" id="valWeekdayIndex">3rd day of the week</span>
+            </div>
+
+            <div class="day-of-year-bar">
+                <div class="bar-track">
+                    <div class="bar-fill" id="yearProgressBar" style="width: 40%;"></div>
+                </div>
+                <div class="bar-label">
+                    <span>Jan 1</span>
+                    <span id="barPercentage">40%</span>
+                    <span>Dec 31</span>
+                </div>
+            </div>
+
+            <div class="week-number" id="weekNumberInfo">
+                📅 Week 22 of 2026
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // TRANSLATIONS
+        // ============================================
+        const translations = {
+            en: {
+                title: '📅 Calendar',
+                days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+                months: ['January', 'February', 'March', 'April', 'May', 'June',
+                    'July', 'August', 'September', 'October', 'November', 'December'],
+                footer: 'Click on any date for details',
+                today: 'Today',
+                // Info panel
+                infoTitle: "Today's Details",
+                lblGregorian: 'Gregorian',
+                lblHijri: 'Hijri (Islamic)',
+                lblDayOfYear: 'Day of Year',
+                lblSeason: 'Season',
+                lblTimezone: 'Timezone',
+                lblWeekday: 'Weekday',
+                daysRemaining: 'days remaining',
+                weekOf: 'Week',
+                seasonSpring: 'Spring',
+                seasonSummer: 'Summer',
+                seasonAutumn: 'Autumn',
+                seasonWinter: 'Winter',
+                northernHemisphere: 'Northern Hemisphere',
+                dayOfWeek: 'day of the week',
+                ramadanCountdown: 'Ramadan countdown',
+                selectedDate: 'Selected Date'
+            },
+            ar: {
+                title: '📅 التقويم',
+                days: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+                months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+                footer: 'انقر على أي تاريخ للتفاصيل',
+                today: 'اليوم',
+                infoTitle: 'تفاصيل اليوم',
+                lblGregorian: 'ميلادي',
+                lblHijri: 'هجري',
+                lblDayOfYear: 'يوم من السنة',
+                lblSeason: 'الفصل',
+                lblTimezone: 'المنطقة الزمنية',
+                lblWeekday: 'اليوم',
+                daysRemaining: 'يوماً متبقياً',
+                weekOf: 'الأسبوع',
+                seasonSpring: 'الربيع',
+                seasonSummer: 'الصيف',
+                seasonAutumn: 'الخريف',
+                seasonWinter: 'الشتاء',
+                northernHemisphere: 'نصف الكرة الشمالي',
+                dayOfWeek: 'اليوم من الأسبوع',
+                ramadanCountdown: 'العد التنازلي لرمضان',
+                selectedDate: 'التاريخ المحدد'
+            },
+            ku: {
+                title: '📅 ڕۆژژمێر',
+                days: ['Yekşem', 'Duşem', 'Sêşem', 'Çarşem', 'Pêncşem', 'Înî', 'Şemî'],
+                months: ['Çile', 'Sibat', 'Adar', 'Nîsan', 'Gulan', 'Hezîran',
+                    'Tîrmeh', 'Tebax', 'Îlon', 'Cotmeh', 'Mijdar', 'Kanûn'],
+                footer: 'Ji bo detayan li ser rojekê bitikîne',
+                today: 'Îro',
+                infoTitle: 'Detayên Îro',
+                lblGregorian: 'Zayînî',
+                lblHijri: 'Hicrî',
+                lblDayOfYear: 'Roj ji salê',
+                lblSeason: 'Demsal',
+                lblTimezone: 'Navçeya demê',
+                lblWeekday: 'Roj',
+                daysRemaining: 'roj mane',
+                weekOf: 'Heftê',
+                seasonSpring: 'Bihar',
+                seasonSummer: 'Havîn',
+                seasonAutumn: 'Payîz',
+                seasonWinter: 'Zivistan',
+                northernHemisphere: 'Nîvkada Bakur',
+                dayOfWeek: 'roja heftê',
+                ramadanCountdown: 'Hesabê Remezanê',
+                selectedDate: 'Dîroka Hilbijartî'
+            }
+        };
+
+        // ============================================
+        // HIJRI CALENDAR ENGINE
+        // ============================================
+        const hijriMonths = {
+            en: ['Muharram', 'Safar', 'Rabi\' al-Awwal', 'Rabi\' al-Thani',
+                'Jumada al-Awwal', 'Jumada al-Thani', 'Rajab', 'Sha\'ban',
+                'Ramadan', 'Shawwal', 'Dhu al-Qi\'dah', 'Dhu al-Hijjah'],
+            ar: ['محرم', 'صفر', 'ربيع الأول', 'ربيع الثاني',
+                'جمادى الأولى', 'جمادى الثانية', 'رجب', 'شعبان',
+                'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'],
+            ku: ['Muhurem', 'Sefer', 'Rebiûl-Ewwel', 'Rebiûl-Axir',
+                'Cumada Ewwel', 'Cumada Axir', 'Receb', 'Şe\'ban',
+                'Remezan', 'Şewal', 'Zîlqede', 'Zîlhice']
+        };
+
+        // Gregorian to Hijri (Umm al-Qura approximation)
+        function gregorianToHijri(gy, gm, gd) {
+            let y = gy;
+            let m = gm;
+            let d = gd;
+
+            if (m <= 2) { y--; m += 12; }
+            let a = Math.floor(y / 100);
+            let b = 2 - a + Math.floor(a / 4);
+            let jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + b - 1524.5;
+
+            let q = jd - 1948440 + 10632;
+            let n = Math.floor((q - 1) / 10631);
+            q = q - 10631 * n + 354;
+            let j = (Math.floor((10985 - q) / 5316)) * (Math.floor((50 * q) / 17719)) + (Math.floor(q / 5670)) * (Math.floor((43 * q) / 15238));
+            q = q - (Math.floor((30 - j) / 15)) * (Math.floor((17719 * j) / 50)) - (Math.floor(j / 16)) * (Math.floor((15238 * j) / 43)) + 29;
+            m = Math.floor((24 * q) / 709);
+            d = q - Math.floor((709 * m) / 24);
+            y = 30 * n + j - 30;
+
+            return { year: y, month: m, day: Math.floor(d) };
+        }
+
+        // ============================================
+        // HELPER FUNCTIONS
+        // ============================================
+        function getDayOfYear(y, m, d) {
+            const start = new Date(y, 0, 0);
+            const diff = new Date(y, m, d) - start;
+            return Math.floor(diff / (1000 * 60 * 60 * 24));
+        }
+
+        function getWeekNumber(y, m, d) {
+            const date = new Date(y, m, d);
+            date.setHours(0, 0, 0, 0);
+            date.setDate(date.getDate() + 3 - (date.getDay() + 6) % 7);
+            const week1 = new Date(date.getFullYear(), 0, 4);
+            return 1 + Math.round(((date - week1) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+        }
+
+        function getSeason(y, m, d, lang) {
+            const t = translations[lang];
+            // Northern hemisphere seasons
+            if ((m === 2 && d >= 20) || (m >= 3 && m <= 5) || (m === 6 && d < 21)) {
+                return { name: t.seasonSpring, detail: t.northernHemisphere };
+            } else if ((m === 5 && d >= 21) || (m >= 6 && m <= 8) || (m === 9 && d < 23)) {
+                return { name: t.seasonSummer, detail: t.northernHemisphere };
+            } else if ((m === 8 && d >= 23) || (m >= 9 && m <= 11) || (m === 12 && d < 21)) {
+                return { name: t.seasonAutumn, detail: t.northernHemisphere };
+            } else {
+                return { name: t.seasonWinter, detail: t.northernHemisphere };
+            }
+        }
+
+        function getRamadanCountdown(gy, gm, gd) {
+            // Ramadan is the 9th Hijri month. We approximate by checking current Hijri date.
+            const hijri = gregorianToHijri(gy, gm, gd);
+            let daysToRamadan;
+            if (hijri.month < 9) {
+                daysToRamadan = '~' + Math.round((9 - hijri.month) * 29.5 - hijri.day);
+            } else if (hijri.month === 9) {
+                daysToRamadan = '✨ Ramadan Mubarak!';
+            } else {
+                daysToRamadan = '~' + Math.round((12 - hijri.month + 9) * 29.5 - hijri.day);
+            }
+            return daysToRamadan;
+        }
+
+        function getTimezoneInfo() {
+            const offset = new Date().getTimezoneOffset();
+            const hours = Math.abs(Math.floor(offset / 60));
+            const mins = Math.abs(offset % 60);
+            const sign = offset <= 0 ? '+' : '-';
+            const tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown';
+            return { offset: `UTC${sign}${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`, name: tzName };
+        }
+
+        // ============================================
+        // CALENDAR STATE
+        // ============================================
+        let currentLang = 'en';
+        let currentDate = new Date();
+        let viewYear = currentDate.getFullYear();
+        let viewMonth = currentDate.getMonth();
+        let selectedDay = currentDate.getDate();
+        let selectedMonth = currentDate.getMonth();
+        let selectedYear = currentDate.getFullYear();
+
+        // ============================================
+        // UPDATE INFO PANEL
+        // ============================================
+        function updateInfoPanel(year, month, day) {
+            const t = translations[currentLang];
+            const dateObj = new Date(year, month, day);
+            const hijri = gregorianToHijri(year, month + 1, day);
+            const hijriMonthName = hijriMonths[currentLang][hijri.month - 1];
+            const dayOfYear = getDayOfYear(year, month, day);
+            const daysInYear = getDayOfYear(year, 11, 31);
+            const daysRemaining = daysInYear - dayOfYear;
+            const weekNum = getWeekNumber(year, month, day);
+            const season = getSeason(year, month, day, currentLang);
+            const tz = getTimezoneInfo();
+            const ramadan = getRamadanCountdown(year, month, day);
+
+            const weekdayNames = t.days;
+            const weekday = dateObj.getDay();
+            const monthName = t.months[month];
+
+            // Is this today?
+            const isToday = year === currentDate.getFullYear() && month === currentDate.getMonth() && day === currentDate.getDate();
+
+            document.getElementById('infoTitleText').textContent = isToday ? t.infoTitle : `${t.selectedDate}: ${monthName} ${day}, ${year}`;
+            document.getElementById('infoBadge').textContent = isToday ? t.today : `📌`;
+
+            // Gregorian
+            document.getElementById('valGregorian').textContent = `${monthName} ${day}, ${year}`;
+            document.getElementById('valGregorianAlt').textContent = weekdayNames[weekday];
+
+            // Hijri
+            const hijriStr = `${hijri.day} ${hijriMonthName} ${hijri.year} ${currentLang === 'ar' ? 'هـ' : 'AH'}`;
+            document.getElementById('valHijri').textContent = hijriStr;
+            document.getElementById('valHijriAlt').textContent = `${t.ramadanCountdown}: ${ramadan}`;
+
+            // Day of year
+            document.getElementById('valDayOfYear').textContent = dayOfYear;
+            document.getElementById('valDaysRemaining').textContent = `${daysRemaining} ${t.daysRemaining}`;
+
+            // Season
+            document.getElementById('valSeason').textContent = season.name;
+            document.getElementById('valSeasonDetail').textContent = season.detail;
+
+            // Timezone
+            document.getElementById('valTimezone').textContent = tz.offset;
+            document.getElementById('valTimezoneDetail').textContent = tz.name;
+
+            // Weekday
+            document.getElementById('valWeekday').textContent = weekdayNames[weekday];
+            document.getElementById('valWeekdayIndex').textContent = `${weekday + 1}${currentLang === 'en' ? getOrdinal(weekday + 1) : ''} ${t.dayOfWeek}`;
+
+            // Year progress bar
+            const pct = (dayOfYear / daysInYear) * 100;
+            document.getElementById('yearProgressBar').style.width = `${Math.min(pct, 100)}%`;
+            document.getElementById('barPercentage').textContent = `${Math.round(pct)}%`;
+
+            // Week number
+            document.getElementById('weekNumberInfo').textContent = `📅 ${t.weekOf} ${weekNum} of ${year}`;
+
+            // Update labels
+            document.getElementById('lblGregorian').textContent = t.lblGregorian;
+            document.getElementById('lblHijri').textContent = t.lblHijri;
+            document.getElementById('lblDayOfYear').textContent = t.lblDayOfYear;
+            document.getElementById('lblSeason').textContent = t.lblSeason;
+            document.getElementById('lblTimezone').textContent = t.lblTimezone;
+            document.getElementById('lblWeekday').textContent = t.lblWeekday;
+        }
+
+        function getOrdinal(n) {
+            if (n >= 11 && n <= 13) return 'th';
+            const last = n % 10;
+            if (last === 1) return 'st';
+            if (last === 2) return 'nd';
+            if (last === 3) return 'rd';
+            return 'th';
+        }
+
+        // ============================================
+        // RENDER CALENDAR
+        // ============================================
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const monthYearEl = document.getElementById('monthYear');
+            const hijriDisplay = document.getElementById('hijriDisplay');
+            const footerEl = document.getElementById('footerText');
+            const mainTitle = document.getElementById('main-title');
+
+            const t = translations[currentLang];
+            mainTitle.textContent = t.title;
+            footerEl.textContent = t.footer;
+
+            // Header month/year
+            monthYearEl.textContent = `${t.months[viewMonth]} ${viewYear}`;
+
+            // Hijri header (current view month center)
+            const midDay = 15;
+            const hijriMid = gregorianToHijri(viewYear, viewMonth + 1, midDay);
+            const hijriMonthName = hijriMonths[currentLang][hijriMid.month - 1];
+            hijriDisplay.textContent = `${hijriMid.day} ${hijriMonthName} ${hijriMid.year} ${currentLang === 'ar' ? 'هـ' : 'AH'}`;
+
+            // Apply RTL for Arabic & Kurdish
+            const container = document.querySelector('.container');
+            if (currentLang === 'ar' || currentLang === 'ku') {
+                container.classList.add('rtl');
+            } else {
+                container.classList.remove('rtl');
+            }
+
+            // Day names
+            let html = '';
+            for (let i = 0; i < 7; i++) {
+                html += `<div class="day-name">${t.days[i]}</div>`;
+            }
+
+            // First day of month
+            const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+            const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+            const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
+
+            const today = new Date();
+            const isToday = (y, m, d) => y === today.getFullYear() && m === today.getMonth() && d === today.getDate();
+            const isSelected = (y, m, d) => y === selectedYear && m === selectedMonth && d === selectedDay;
+
+            // Previous month trailing days
+            for (let i = firstDay - 1; i >= 0; i--) {
+                const day = daysInPrevMonth - i;
+                html += `<div class="day-cell other-month">
+                <div class="day-number">${day}</div>
+            </div>`;
+            }
+
+            // Current month days
+            for (let day = 1; day <= daysInMonth; day++) {
+                const hijri = gregorianToHijri(viewYear, viewMonth + 1, day);
+                const hijriMonthName = hijriMonths[currentLang][hijri.month - 1];
+                const todayClass = isToday(viewYear, viewMonth, day) ? 'today' : '';
+                const selectedClass = isSelected(viewYear, viewMonth, day) ? 'selected' : '';
+                html += `<div class="day-cell ${todayClass} ${selectedClass}" onclick="selectDate(${day})">
+                <div class="day-number">${day}</div>
+                <div class="hijri-day ${currentLang === 'ar' ? 'arabic' : ''}">${hijri.day} ${hijriMonthName}</div>
+            </div>`;
+            }
+
+            // Next month leading days
+            const totalCells = firstDay + daysInMonth;
+            const remaining = (7 - (totalCells % 7)) % 7;
+            for (let day = 1; day <= remaining; day++) {
+                html += `<div class="day-cell other-month">
+                <div class="day-number">${day}</div>
+            </div>`;
+            }
+
+            grid.innerHTML = html;
+
+            // Update info panel with selected date
+            updateInfoPanel(selectedYear, selectedMonth, selectedDay);
+        }
+
+        // ============================================
+        // NAVIGATION
+        // ============================================
+        function prevMonth() {
+            viewMonth--;
+            if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+            // Keep selection in view if possible
+            if (selectedMonth === viewMonth + 1 && selectedYear === viewYear) {
+                // same
+            } else if (selectedMonth === viewMonth && selectedYear === viewYear) {
+                // same
+            } else {
+                // Reset selection to 1st of new view month
+                selectedDay = 1;
+                selectedMonth = viewMonth;
+                selectedYear = viewYear;
+            }
+            renderCalendar();
+        }
+
+        function nextMonth() {
+            viewMonth++;
+            if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+            if (selectedMonth === viewMonth - 1 && selectedYear === viewYear) {
+                // same
+            } else if (selectedMonth === viewMonth && selectedYear === viewYear) {
+                // same
+            } else {
+                selectedDay = 1;
+                selectedMonth = viewMonth;
+                selectedYear = viewYear;
+            }
+            renderCalendar();
+        }
+
+        // ============================================
+        // LANGUAGE SWITCHER
+        // ============================================
+        function switchLang(lang) {
+            currentLang = lang;
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            // Find the correct button
+            const btns = document.querySelectorAll('.lang-btn');
+            const langMap = { en: 0, ar: 1, ku: 2 };
+            btns[langMap[lang]].classList.add('active');
+            renderCalendar();
+        }
+
+        // ============================================
+        // SELECT DATE
+        // ============================================
+        function selectDate(day) {
+            selectedDay = day;
+            selectedMonth = viewMonth;
+            selectedYear = viewYear;
+            renderCalendar();
+        }
+
+        // ============================================
+        // INIT
+        // ============================================
+        renderCalendar();
+    </script>
+
+</body>
+
+</html>
